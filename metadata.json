@@ -1,0 +1,6 @@
+{
+  "name": "NetGate Router",
+  "description": "All-in-One Router Admin & Wi-Fi Network Manager with live signal monitoring, gateway access portal, network diagnostics, and router setup reference.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
