@@ -1,12 +1,15 @@
-name: Build NetGate Router APK
+name: Release NetGate Router APK
 
 on:
   push:
     branches: [ "main" ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
-  build:
+  build-release:
     runs-on: ubuntu-latest
 
     steps:
@@ -22,18 +25,31 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Generate Debug Keystore
-        run: keytool -genkeypair -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-
       - name: Grant Execute Permission
         run: chmod +x gradlew
 
-      - name: Build Debug APK
-        run: ./gradlew assembleDebug
+      - name: Build Release APK
+        run: ./gradlew assembleRelease
+
+      - name: Sign and Rename to NetGate-Router-v1.0.apk
+        run: |
+          keytool -genkeypair -v -keystore release.keystore -storepass android123 -alias netgate -keypass android123 -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Mr. Ali,O=NetGate,C=PK"
+          BUILD_TOOLS=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -n 1)
+          UNSIGNED_APK=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          $BUILD_TOOLS/zipalign -v -p 4 "$UNSIGNED_APK" aligned.apk
+          $BUILD_TOOLS/apksigner sign --ks release.keystore --ks-pass pass:android123 --key-pass pass:android123 --out NetGate-Router-v1.0.apk aligned.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: NetGate-Router-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: NetGate-Router-v1.0.apk
+          path: NetGate-Router-v1.0.apk
+
+      - name: Publish to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: NetGate Router v1.0
+          body: "Official Release of NetGate Router (Global Edition) by Mr. Ali."
+          files: NetGate-Router-v1.0.apk
           
